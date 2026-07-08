@@ -1,0 +1,441 @@
+---
+interface Props {
+  initialPath?: string;
+  grid?: number;
+  stroke?: number;
+}
+const {
+  initialPath = "M4 4 h16 a2 2 0 0 1 2 2 v12 a2 2 0 0 1 -2 2 H4 Z M8 9 l4 4 4 -4",
+  grid = 24,
+  stroke = 2,
+} = Astro.props;
+---
+<div class="pstep" data-grid={grid} data-stroke={stroke}>
+  <div class="pstep-layout">
+
+    <section>
+      <div class="pstep-panel">
+        <h2>Path data</h2>
+        <textarea data-el="dinput" spellcheck="false" aria-label="SVG path d attribute">{initialPath}</textarea>
+        <div class="pstep-controls">
+          <button data-el="prev" title="Previous command (←)">‹ prev</button>
+          <button data-el="next" title="Next command (→)">next ›</button>
+          <input type="range" data-el="step" min="0" max="0" value="0" step="1" aria-label="Step" />
+          <span class="pstep-counter" data-el="counter">0 / 0</span>
+        </div>
+        <div class="pstep-controls">
+          <label>grid <input type="number" data-el="vbsize" value={grid} min="4" max="512" step="1" /></label>
+          <label>stroke <input type="number" data-el="sw" value={stroke} min="0" max="20" step="0.5" /></label>
+          <label><input type="checkbox" data-el="fillmode" /> fill</label>
+          <button data-el="copy" title="Copy minimal SVG markup">copy svg</button>
+          <button data-el="play" title="Animate through all steps">play</button>
+        </div>
+      </div>
+
+      <div class="pstep-panel pstep-canvas-wrap">
+        <svg data-el="canvas" viewBox="-1 -1 26 26" role="img" aria-label="Path preview">
+          <g data-el="grid"></g>
+          <path data-el="ghost" fill="none" stroke="var(--line-strong)" stroke-width="0.5"
+                stroke-linecap="round" stroke-linejoin="round"/>
+          <path data-el="fillpath" fill="none" stroke="none" opacity="0.25"/>
+          <path data-el="done" fill="none" stroke="var(--done)" stroke-linecap="round" stroke-linejoin="round"/>
+          <path data-el="cur" fill="none" stroke="var(--cur)" stroke-linecap="round" stroke-linejoin="round"/>
+          <g data-el="handles"></g>
+        </svg>
+        <div class="pstep-hud" data-el="hud"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="pstep-panel">
+        <h2>Commands</h2>
+        <div class="pstep-cmdlist" data-el="cmdlist"></div>
+        <p class="pstep-desc" data-el="desc"></p>
+      </div>
+
+      <div class="pstep-panel">
+        <h2>Render sizes</h2>
+        <div class="pstep-previews" data-el="previews"></div>
+      </div>
+
+      <p class="pstep-foot">
+        <kbd>←</kbd> <kbd>→</kbd> step · click a command to jump · lowercase = relative coordinates
+      </p>
+    </section>
+
+  </div>
+</div>
+
+<style is:global>
+  .pstep-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 14px;
+  }
+  @media (max-width: 860px) { .pstep-layout { grid-template-columns: 1fr; } }
+  .pstep section > * + * { margin-top: 14px; }
+
+  .pstep-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .pstep-panel h2 {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text-faint); margin-bottom: 8px;
+  }
+
+  .pstep textarea {
+    width: 100%; min-height: 90px; resize: vertical;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    padding: 8px 10px; outline: none;
+  }
+  .pstep textarea:focus { border-color: var(--cur); }
+  .pstep textarea.err { border-color: #e85a4f; }
+
+  .pstep-controls {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+  }
+  .pstep button {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line-strong); border-radius: 4px;
+    font-family: var(--mono); font-size: 12px;
+    padding: 5px 12px; cursor: pointer;
+  }
+  .pstep button:hover { border-color: var(--cur); color: var(--cur); }
+  .pstep button:active { transform: scale(0.97); }
+  .pstep button:focus-visible { outline: 2px solid var(--cur); outline-offset: 1px; }
+
+  .pstep input[type="range"] { flex: 1; accent-color: var(--cur); min-width: 100px; }
+  .pstep input[type="number"] {
+    width: 58px; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px;
+    font-family: var(--mono); font-size: 12px; padding: 4px 6px;
+  }
+  .pstep label { color: var(--text-dim); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+  .pstep-counter { color: var(--text-dim); min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .pstep-canvas-wrap { position: relative; }
+  .pstep svg[data-el="canvas"] {
+    display: block; width: 100%; aspect-ratio: 1;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px;
+  }
+  .pstep-hud {
+    position: absolute; top: 8px; right: 10px;
+    font-size: 11px; color: var(--text-faint);
+    text-align: right; pointer-events: none; line-height: 1.7;
+    font-variant-numeric: tabular-nums;
+  }
+  .pstep-hud b { color: var(--cur); font-weight: 600; }
+
+  .pstep-cmdlist { max-height: 340px; overflow: auto; }
+  .pstep-cmd {
+    display: flex; gap: 10px; padding: 3px 8px; border-radius: 3px;
+    cursor: pointer; color: var(--text-dim); line-height: 1.7;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+    font-size: 12px;
+  }
+  .pstep-cmd:hover { background: var(--panel-2); }
+  .pstep-cmd.active { background: var(--cur-dim); color: var(--cur); }
+  .pstep-cmd .n { color: var(--text-faint); min-width: 26px; text-align: right; }
+  .pstep-cmd.active .n { color: var(--cur); }
+
+  .pstep-desc {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+    color: var(--text-dim); font-size: 12px; line-height: 1.7; min-height: 3em;
+  }
+  .pstep-desc b { color: var(--text); }
+
+  .pstep-previews { display: flex; align-items: flex-end; gap: 16px; }
+  .pstep-previews figure { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .pstep-previews svg { color: var(--text); }
+  .pstep-previews figcaption { font-size: 10px; color: var(--text-faint); }
+
+  .pstep-foot { color: var(--text-faint); font-size: 11px; }
+</style>
+
+<script>
+  const NUM_PARAMS: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+
+  const DESCRIPTIONS: Record<string, string> = {
+    M: "Move — lift the pen and place it without drawing. Starts a new subpath.",
+    L: "Line — draw a straight line to the point.",
+    H: "Horizontal line — only the x coordinate changes.",
+    V: "Vertical line — only the y coordinate changes.",
+    C: "Cubic Bézier — two control points shape the curve.",
+    S: "Smooth cubic — first control point is the reflection of the previous curve's last one.",
+    Q: "Quadratic Bézier — a single control point shapes the curve.",
+    T: "Smooth quadratic — control point reflected from the previous Q/T.",
+    A: "Arc — rx ry x-rotation large-arc-flag sweep-flag x y.",
+    Z: "Close — straight line back to the start of the current subpath.",
+  };
+
+  type Cmd = { c: string; p: number[] };
+  type Step = {
+    startX: number; startY: number; endX: number; endY: number;
+    ctrls: number[][]; raw: string; reflected?: boolean;
+  };
+
+  function tokenize(d: string): { cmds: Cmd[]; error: boolean } {
+    const cmds: Cmd[] = [];
+    const re = /([MLHVCSQTAZ])([^MLHVCSQTAZ]*)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(d))) {
+      const letter = m[1];
+      const upper = letter.toUpperCase();
+      const need = NUM_PARAMS[upper];
+      const nums = (m[2].match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number);
+      if (need === 0) { cmds.push({ c: letter, p: [] }); continue; }
+      if (nums.length < need) return { cmds, error: true };
+      for (let i = 0; i + need <= nums.length; i += need) {
+        let c = letter;
+        if (i > 0 && upper === "M") c = letter === "M" ? "L" : "l";
+        cmds.push({ c, p: nums.slice(i, i + need) });
+      }
+      if (nums.length % need !== 0) return { cmds, error: true };
+    }
+    return { cmds, error: false };
+  }
+
+  function interpret(cmds: Cmd[]): Step[] {
+    let x = 0, y = 0, sx = 0, sy = 0;
+    let prevC: string | null = null, prevCtrlX = 0, prevCtrlY = 0;
+    const states: Step[] = [];
+
+    for (const cm of cmds) {
+      const C = cm.c.toUpperCase();
+      const rel = cm.c !== C;
+      const p = cm.p;
+      const st: Step = { startX: x, startY: y, endX: x, endY: y, ctrls: [], raw: "" };
+      const ax = (v: number) => rel ? st.startX + v : v;
+      const ay = (v: number) => rel ? st.startY + v : v;
+
+      switch (C) {
+        case "M": x = ax(p[0]); y = ay(p[1]); sx = x; sy = y; break;
+        case "L": x = ax(p[0]); y = ay(p[1]); break;
+        case "H": x = ax(p[0]); break;
+        case "V": y = rel ? y + p[0] : p[0]; break;
+        case "C":
+          st.ctrls = [[ax(p[0]), ay(p[1])], [ax(p[2]), ay(p[3])]];
+          prevCtrlX = st.ctrls[1][0]; prevCtrlY = st.ctrls[1][1];
+          x = ax(p[4]); y = ay(p[5]);
+          break;
+        case "S": {
+          const refl = (prevC === "C" || prevC === "S")
+            ? [2 * st.startX - prevCtrlX, 2 * st.startY - prevCtrlY]
+            : [st.startX, st.startY];
+          st.ctrls = [refl, [ax(p[0]), ay(p[1])]];
+          st.reflected = true;
+          prevCtrlX = st.ctrls[1][0]; prevCtrlY = st.ctrls[1][1];
+          x = ax(p[2]); y = ay(p[3]);
+          break;
+        }
+        case "Q":
+          st.ctrls = [[ax(p[0]), ay(p[1])]];
+          prevCtrlX = st.ctrls[0][0]; prevCtrlY = st.ctrls[0][1];
+          x = ax(p[2]); y = ay(p[3]);
+          break;
+        case "T": {
+          const refl = (prevC === "Q" || prevC === "T")
+            ? [2 * st.startX - prevCtrlX, 2 * st.startY - prevCtrlY]
+            : [st.startX, st.startY];
+          st.ctrls = [refl];
+          st.reflected = true;
+          prevCtrlX = refl[0]; prevCtrlY = refl[1];
+          x = ax(p[0]); y = ay(p[1]);
+          break;
+        }
+        case "A": x = ax(p[5]); y = ay(p[6]); break;
+        case "Z": x = sx; y = sy; break;
+      }
+
+      prevC = C;
+      st.endX = x; st.endY = y;
+      st.raw = cm.c + (cm.p.length ? " " + cm.p.join(" ") : "");
+      states.push(st);
+    }
+    return states;
+  }
+
+  const fmt = (n: number) => Math.round(n * 100) / 100;
+
+  function initStepper(root: HTMLElement) {
+    const $ = (name: string) => root.querySelector(`[data-el="${name}"]`) as HTMLElement;
+    const dinput = $("dinput") as HTMLTextAreaElement;
+    const stepEl = $("step") as HTMLInputElement;
+    const vbEl = $("vbsize") as HTMLInputElement;
+    const swEl = $("sw") as HTMLInputElement;
+    const fillEl = $("fillmode") as HTMLInputElement;
+    const playBtn = $("play") as HTMLButtonElement;
+    const copyBtn = $("copy") as HTMLButtonElement;
+
+    let cmds: Cmd[] = [], states: Step[] = [], idx = 0;
+    let vb = parseInt(root.dataset.grid || "24", 10);
+    let playing: ReturnType<typeof setInterval> | null = null;
+
+    const unit = () => vb / 24;
+
+    function buildGrid() {
+      const step = vb <= 32 ? 4 : vb <= 128 ? 16 : 64;
+      let g = "";
+      for (let i = 0; i <= vb; i += step) {
+        g += `<line x1="${i}" y1="0" x2="${i}" y2="${vb}" stroke="var(--line)" stroke-width="${0.15 * unit()}"/>`;
+        g += `<line x1="0" y1="${i}" x2="${vb}" y2="${i}" stroke="var(--line)" stroke-width="${0.15 * unit()}"/>`;
+      }
+      g += `<rect x="0" y="0" width="${vb}" height="${vb}" fill="none" stroke="var(--line-strong)" stroke-width="${0.2 * unit()}"/>`;
+      $("grid").innerHTML = g;
+      const pad = unit();
+      $("canvas").setAttribute("viewBox", `${-pad} ${-pad} ${vb + 2 * pad} ${vb + 2 * pad}`);
+    }
+
+    const fullD = (upTo: number) =>
+      cmds.slice(0, upTo).map(c => c.c + (c.p.length ? " " + c.p.join(" ") : "")).join(" ");
+
+    function render() {
+      const sw = parseFloat(swEl.value) || 0;
+      const swScaled = sw * (vb / 24) / 2;
+      const all = fullD(cmds.length);
+
+      $("ghost").setAttribute("d", all);
+      $("ghost").setAttribute("stroke-width", String(0.5 * unit()));
+
+      const fillOn = fillEl.checked;
+      $("fillpath").setAttribute("d", fillOn ? all : "");
+      $("fillpath").setAttribute("fill", fillOn ? "var(--cur)" : "none");
+      $("fillpath").setAttribute("fill-rule", "evenodd");
+
+      $("done").setAttribute("d", fullD(idx));
+      $("done").setAttribute("stroke-width", String(swScaled || 0.5 * unit()));
+
+      let curD = "", handles = "", hud = "", descHtml = "";
+
+      if (idx > 0) {
+        const st = states[idx - 1];
+        const cm = cmds[idx - 1];
+        const C = cm.c.toUpperCase();
+        const rel = cm.c !== C;
+
+        if (C !== "M") curD = `M ${st.startX} ${st.startY} ${st.raw}`;
+
+        const r = 0.55 * unit();
+        handles += `<circle cx="${st.startX}" cy="${st.startY}" r="${r}" fill="var(--text-faint)"/>`;
+        handles += `<circle cx="${st.endX}" cy="${st.endY}" r="${r}" fill="var(--cur)"/>`;
+
+        for (const cp of st.ctrls) {
+          handles += `<line x1="${st.startX}" y1="${st.startY}" x2="${cp[0]}" y2="${cp[1]}" stroke="var(--ctrl)" stroke-width="${0.18 * unit()}" stroke-dasharray="${0.5 * unit()} ${0.5 * unit()}" opacity="0.7"/>`;
+          handles += `<line x1="${st.endX}" y1="${st.endY}" x2="${cp[0]}" y2="${cp[1]}" stroke="var(--ctrl)" stroke-width="${0.18 * unit()}" stroke-dasharray="${0.5 * unit()} ${0.5 * unit()}" opacity="0.7"/>`;
+          handles += `<circle cx="${cp[0]}" cy="${cp[1]}" r="${r * 0.85}" fill="none" stroke="var(--ctrl)" stroke-width="${0.22 * unit()}"/>`;
+        }
+
+        hud = `pen <b>(${fmt(st.startX)}, ${fmt(st.startY)})</b><br>→ <b>(${fmt(st.endX)}, ${fmt(st.endY)})</b>`;
+        descHtml = `<b>${st.raw}</b><br>${DESCRIPTIONS[C]}`;
+        if (rel && C !== "Z") descHtml += " Coordinates are relative to the pen position.";
+        if (st.reflected) descHtml += " Reflected control point shown.";
+      } else {
+        descHtml = "Step 0 — nothing executed. The faint outline is the full path.";
+      }
+
+      $("cur").setAttribute("d", curD);
+      $("cur").setAttribute("stroke-width", String((swScaled || 0.5 * unit()) * 1.15));
+      $("handles").innerHTML = handles;
+      $("hud").innerHTML = hud;
+      $("desc").innerHTML = descHtml;
+
+      let list = "";
+      cmds.forEach((c, i) => {
+        list += `<div class="pstep-cmd${i === idx - 1 ? " active" : ""}" data-i="${i}"><span class="n">${i + 1}</span><span>${c.c} ${c.p.join(" ")}</span></div>`;
+      });
+      $("cmdlist").innerHTML = list;
+      const active = $("cmdlist").querySelector(".active");
+      if (active) active.scrollIntoView({ block: "nearest" });
+
+      $("counter").textContent = `${idx} / ${cmds.length}`;
+      stepEl.max = String(cmds.length);
+      stepEl.value = String(idx);
+
+      renderPreviews(all, sw, fillOn);
+    }
+
+    function renderPreviews(d: string, sw: number, fillOn: boolean) {
+      const sizes = [24, 48, 200];
+      const fill = fillOn ? 'fill="currentColor" fill-rule="evenodd"' : 'fill="none"';
+      const stroke = fillOn ? "" : `stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
+      $("previews").innerHTML = sizes.map(s =>
+        `<figure><svg width="${s}" height="${s}" viewBox="0 0 ${vb} ${vb}"><path d="${d}" ${fill} ${stroke}/></svg><figcaption>${s}px</figcaption></figure>`
+      ).join("");
+    }
+
+    function reparse() {
+      const result = tokenize(dinput.value);
+      dinput.classList.toggle("err", result.error);
+      cmds = result.cmds;
+      states = interpret(cmds);
+      if (idx > cmds.length) idx = cmds.length;
+      render();
+    }
+
+    function stopPlay() {
+      if (playing) { clearInterval(playing); playing = null; playBtn.textContent = "play"; }
+    }
+
+    dinput.addEventListener("input", () => { stopPlay(); reparse(); });
+    $("prev").addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+    $("next").addEventListener("click", () => { stopPlay(); if (idx < cmds.length) { idx++; render(); } });
+    stepEl.addEventListener("input", () => { stopPlay(); idx = +stepEl.value; render(); });
+    vbEl.addEventListener("input", () => {
+      const v = parseInt(vbEl.value, 10);
+      if (v >= 4 && v <= 512) { vb = v; buildGrid(); render(); }
+    });
+    swEl.addEventListener("input", render);
+    fillEl.addEventListener("change", render);
+
+    $("cmdlist").addEventListener("click", (e) => {
+      const row = (e.target as HTMLElement).closest(".pstep-cmd") as HTMLElement | null;
+      if (row) { stopPlay(); idx = +(row.dataset.i || 0) + 1; render(); }
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (playing) { stopPlay(); return; }
+      if (idx >= cmds.length) idx = 0;
+      playBtn.textContent = "stop";
+      playing = setInterval(() => {
+        idx++;
+        if (idx >= cmds.length) stopPlay();
+        render();
+      }, 600);
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const sw = parseFloat(swEl.value) || 2;
+      const fillOn = fillEl.checked;
+      const attrs = fillOn
+        ? 'fill="currentColor" fill-rule="evenodd"'
+        : `fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" ${attrs}>\n  <path d="${fullD(cmds.length)}"/>\n</svg>`;
+      try {
+        await navigator.clipboard.writeText(svg);
+        copyBtn.textContent = "copied";
+      } catch {
+        copyBtn.textContent = "copy failed";
+      }
+      setTimeout(() => { copyBtn.textContent = "copy svg"; }, 1200);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const t = e.target as HTMLElement;
+      if (t.tagName === "TEXTAREA" || t.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") { stopPlay(); if (idx > 0) { idx--; render(); } }
+      if (e.key === "ArrowRight") { stopPlay(); if (idx < cmds.length) { idx++; render(); } }
+    });
+
+    buildGrid();
+    reparse();
+    idx = Math.min(1, cmds.length);
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>(".pstep").forEach(initStepper);
+</script>

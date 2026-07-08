@@ -1,0 +1,76 @@
+---
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "path.step",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires JavaScript",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  description,
+  url: canonical.toString(),
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={new URL('/og.png', canonical)} />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <style is:global>
+    :root {
+      --bg: #101216;
+      --panel: #171a20;
+      --panel-2: #1e222a;
+      --line: #2a2f3a;
+      --line-strong: #3a4150;
+      --text: #d6dae2;
+      --text-dim: #8b93a3;
+      --text-faint: #565e6e;
+      --cur: #4fd6e8;
+      --cur-dim: #1d4a52;
+      --ctrl: #e8b84f;
+      --done: #9aa3b5;
+      --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+    a { color: var(--cur); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    kbd {
+      background: var(--panel-2); border: 1px solid var(--line-strong);
+      border-radius: 3px; padding: 0 5px; font-size: 11px; color: var(--text-dim);
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <slot />
+</body>
+</html>

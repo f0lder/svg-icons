@@ -1,11 +1,114 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import Base from '../layouts/Base.astro';
+import PathStepper from '../components/PathStepper.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const commands = [
+  { c: 'M', name: 'Move to', params: 'x y', desc: 'Lift the pen and place it without drawing. Starts a new subpath.' },
+  { c: 'L', name: 'Line to', params: 'x y', desc: 'Draw a straight line to the given point.' },
+  { c: 'H', name: 'Horizontal line', params: 'x', desc: 'Straight line, only x changes.' },
+  { c: 'V', name: 'Vertical line', params: 'y', desc: 'Straight line, only y changes.' },
+  { c: 'C', name: 'Cubic Bézier', params: 'x1 y1 x2 y2 x y', desc: 'Curve shaped by two control points.' },
+  { c: 'S', name: 'Smooth cubic', params: 'x2 y2 x y', desc: 'Cubic curve; first control point reflected from the previous C/S.' },
+  { c: 'Q', name: 'Quadratic Bézier', params: 'x1 y1 x y', desc: 'Curve shaped by one control point.' },
+  { c: 'T', name: 'Smooth quadratic', params: 'x y', desc: 'Quadratic curve; control point reflected from the previous Q/T.' },
+  { c: 'A', name: 'Arc', params: 'rx ry rot large-arc sweep x y', desc: 'Elliptical arc segment between two points.' },
+  { c: 'Z', name: 'Close path', params: '—', desc: 'Straight line back to the start of the current subpath.' },
+];
 ---
+<Base
+  title="path.step — interactive SVG path editor and command stepper"
+  description="Write an SVG path d attribute and step through it command by command. See the pen position, control points, and each segment drawn live. Free, no signup."
+>
+  <main>
+    <header class="site-header">
+      <h1>path<span>.step</span></h1>
+      <p>Write an SVG <code>d</code> attribute — walk it command by command.</p>
+    </header>
 
-<Layout>
-	<Welcome />
-</Layout>
+    <PathStepper />
+
+    <article class="content">
+      <h2>What this is</h2>
+      <p>
+        Every SVG icon is a <code>&lt;path&gt;</code>, and every path is a sequence of pen
+        commands in its <code>d</code> attribute. This tool executes that sequence one command
+        at a time: the executed portion renders solid, the current command highlights in cyan
+        with its start point, end point, and Bézier control handles, and the rest stays as a
+        faint outline. Lowercase commands are relative to the current pen position; uppercase
+        are absolute — the pen coordinates in the corner show exactly where relative commands
+        resolve to.
+      </p>
+
+      <h2>Path command reference</h2>
+      <table>
+        <thead>
+          <tr><th>Cmd</th><th>Name</th><th>Parameters</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          {commands.map(cmd => (
+            <tr>
+              <td><code>{cmd.c}</code></td>
+              <td>{cmd.name}</td>
+              <td><code>{cmd.params}</code></td>
+              <td>{cmd.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Notes worth knowing</h2>
+      <ul>
+        <li>Extra coordinate pairs after a command repeat it implicitly — <code>L 4 4 8 8</code> is two lines. After an <code>M</code>, extra pairs become implicit <code>L</code> commands. The stepper splits these into separate steps, matching how the spec treats them.</li>
+        <li><code>S</code> and <code>T</code> reflect the previous curve's control point through the current pen position. If the previous command wasn't a curve of the matching family, the control point collapses to the pen position and the curve degrades to a near-line.</li>
+        <li>The copy button emits production-ready markup: <code>viewBox</code> only, <code>currentColor</code>, no fixed width or height — size it with CSS.</li>
+      </ul>
+    </article>
+
+    <footer class="site-footer">
+      <p>Free tool. No account, no tracking of path data — everything runs in your browser.</p>
+      <p class="site-footer-links">
+        Built by <a href="https://f0lder.xyz/" target="_blank" rel="noopener">f0lder</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://buymeacoffee.com/f0lder" target="_blank" rel="noopener">Buy me a coffee ☕</a>
+      </p>
+    </footer>
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+  }
+  .site-header { margin-bottom: 20px; }
+  .site-header h1 { font-size: 20px; font-weight: 600; letter-spacing: 0.5px; }
+  .site-header h1 span { color: var(--cur); }
+  .site-header p { color: var(--text-dim); font-size: 13px; margin-top: 2px; }
+  .site-header code { color: var(--text); }
+
+  .content { max-width: 760px; margin-top: 48px; }
+  .content h2 {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    margin: 32px 0 10px; padding-top: 16px; border-top: 1px solid var(--line);
+  }
+  .content p, .content li { color: var(--text-dim); font-size: 13px; }
+  .content ul { padding-left: 18px; }
+  .content li { margin: 6px 0; }
+  .content code {
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 3px; padding: 0 4px; font-size: 12px; color: var(--text);
+  }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td {
+    text-align: left; padding: 6px 10px;
+    border: 1px solid var(--line); color: var(--text-dim);
+  }
+  th { color: var(--text-faint); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+
+  .site-footer { margin-top: 48px; }
+  .site-footer p { color: var(--text-faint); font-size: 11px; }
+  .site-footer-links { margin-top: 6px; }
+  .site-footer-links span { margin: 0 6px; color: var(--text-faint); }
+</style>
