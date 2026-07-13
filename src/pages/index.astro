@@ -14,101 +14,484 @@ const commands = [
   { c: 'A', name: 'Arc', params: 'rx ry rot large-arc sweep x y', desc: 'Elliptical arc segment between two points.' },
   { c: 'Z', name: 'Close path', params: '—', desc: 'Straight line back to the start of the current subpath.' },
 ];
+
+const highlights = [
+  { value: '10', label: 'path commands covered' },
+  { value: 'Live', label: 'step-through preview' },
+  { value: 'SVG', label: 'copy-ready output' },
+];
+
+const notes = [
+  'Extra coordinate pairs after a command repeat it implicitly, and the stepper splits them into separate steps.',
+  'Relative commands resolve against the current pen position, so the HUD shows both the start and the final point.',
+  'The copy button emits minimal markup with `viewBox` only, `currentColor`, and no fixed dimensions.',
+];
 ---
 <Base
   title="path.step — interactive SVG path editor and command stepper"
   description="Write an SVG path d attribute and step through it command by command. See the pen position, control points, and each segment drawn live. Free, no signup."
 >
-  <main>
-    <header class="site-header">
-      <h1>path<span>.step</span></h1>
-      <p>Write an SVG <code>d</code> attribute — walk it command by command.</p>
-    </header>
+  <main class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>SVG path editing with live command stepping.</h1>
+        <p class="lede">
+          Write a <code>d</code> attribute, step through each command, and watch the path resolve in
+          real time. The layout uses crisp contrast, soft borders, and focused panels instead of a
+          bare utility shell.
+        </p>
 
-    <PathStepper />
+        <div class="hero-actions">
+          <a class="button button-primary" href="#stepper">Open the editor</a>
+          <a class="button button-secondary" href="#reference">Read the commands</a>
+          <a class="button button-secondary" href="/docs">Open docs</a>
+        </div>
 
-    <article class="content">
-      <h2>What this is</h2>
-      <p>
-        Every SVG icon is a <code>&lt;path&gt;</code>, and every path is a sequence of pen
-        commands in its <code>d</code> attribute. This tool executes that sequence one command
-        at a time: the executed portion renders solid, the current command highlights in cyan
-        with its start point, end point, and Bézier control handles, and the rest stays as a
-        faint outline. Lowercase commands are relative to the current pen position; uppercase
-        are absolute — the pen coordinates in the corner show exactly where relative commands
-        resolve to.
-      </p>
-
-      <h2>Path command reference</h2>
-      <table>
-        <thead>
-          <tr><th>Cmd</th><th>Name</th><th>Parameters</th><th>What it does</th></tr>
-        </thead>
-        <tbody>
-          {commands.map(cmd => (
-            <tr>
-              <td><code>{cmd.c}</code></td>
-              <td>{cmd.name}</td>
-              <td><code>{cmd.params}</code></td>
-              <td>{cmd.desc}</td>
-            </tr>
+        <div class="hero-highlights" aria-label="Key highlights">
+          {highlights.map((item) => (
+            <div class="highlight-card">
+              <strong>{item.value}</strong>
+              <span>{item.label}</span>
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </div>
 
-      <h2>Notes worth knowing</h2>
-      <ul>
-        <li>Extra coordinate pairs after a command repeat it implicitly — <code>L 4 4 8 8</code> is two lines. After an <code>M</code>, extra pairs become implicit <code>L</code> commands. The stepper splits these into separate steps, matching how the spec treats them.</li>
-        <li><code>S</code> and <code>T</code> reflect the previous curve's control point through the current pen position. If the previous command wasn't a curve of the matching family, the control point collapses to the pen position and the curve degrades to a near-line.</li>
-        <li>The copy button emits production-ready markup: <code>viewBox</code> only, <code>currentColor</code>, no fixed width or height — size it with CSS.</li>
-      </ul>
-    </article>
+      <div class="hero-panel" aria-hidden="true">
+        <div class="hero-panel-top">
+          <span>SVG path preview</span>
+          <span>Preview</span>
+        </div>
+        <div class="hero-panel-graphic">
+          <div class="orb orb-one"></div>
+          <div class="orb orb-two"></div>
+          <svg viewBox="0 0 240 240" role="presentation">
+            <path d="M48 70h78c15 0 27 12 27 27v46c0 15-12 27-27 27H48" />
+            <path d="M72 92h48l18 28-18 28H72l18-28z" />
+            <path d="M164 72c16 0 28 13 28 28s-12 28-28 28-28-13-28-28 12-28 28-28Z" />
+          </svg>
+        </div>
+        <div class="hero-panel-foot">
+          <span>Controls, curves, and live steps all stay in one place.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="editor-section" id="stepper">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Interactive editor</p>
+          <h2>Step through a path command by command.</h2>
+        </div>
+        <p>
+          Relative coordinates, reflected control points, and the current pen position are all
+          visualized directly in the canvas.
+        </p>
+      </div>
+
+      <PathStepper />
+    </section>
+
+    <section class="content-grid" id="reference">
+      <article class="content-card content-card-wide">
+        <p class="eyebrow">What this is</p>
+        <p>
+          Every SVG icon is a <code>&lt;path&gt;</code>, and every path is a sequence of pen commands in
+          its <code>d</code> attribute. This tool executes that sequence one command at a time: the
+          executed portion renders solid, the current command highlights in blue with its start
+          point, end point, and Bézier control handles, and the rest stays as a faint outline.
+        </p>
+      </article>
+
+      <article class="content-card">
+        <p class="eyebrow">Notes</p>
+        <ul class="note-list">
+          {notes.map((note) => <li>{note}</li>)}
+        </ul>
+      </article>
+
+      <article class="content-card content-card-wide">
+        <p class="eyebrow">Path command reference</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Cmd</th><th>Name</th><th>Parameters</th><th>What it does</th></tr>
+            </thead>
+            <tbody>
+              {commands.map((cmd) => (
+                <tr>
+                  <td><code>{cmd.c}</code></td>
+                  <td>{cmd.name}</td>
+                  <td><code>{cmd.params}</code></td>
+                  <td>{cmd.desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
 
     <footer class="site-footer">
       <p>Free tool. No account, no tracking of path data — everything runs in your browser.</p>
       <p class="site-footer-links">
         Built by <a href="https://f0lder.xyz/" target="_blank" rel="noopener">f0lder</a>
         <span aria-hidden="true">·</span>
-        <a href="https://buymeacoffee.com/f0lder" target="_blank" rel="noopener">Buy me a coffee ☕</a>
+        <a href="https://buymeacoffee.com/f0lder" target="_blank" rel="noopener">Buy me a coffee</a>
       </p>
     </footer>
   </main>
 </Base>
 
 <style>
-  main {
-    max-width: 1200px;
+  .page-shell {
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 24px 20px 48px;
-  }
-  .site-header { margin-bottom: 20px; }
-  .site-header h1 { font-size: 20px; font-weight: 600; letter-spacing: 0.5px; }
-  .site-header h1 span { color: var(--cur); }
-  .site-header p { color: var(--text-dim); font-size: 13px; margin-top: 2px; }
-  .site-header code { color: var(--text); }
-
-  .content { max-width: 760px; margin-top: 48px; }
-  .content h2 {
-    font-size: 14px; font-weight: 600; color: var(--text);
-    margin: 32px 0 10px; padding-top: 16px; border-top: 1px solid var(--line);
-  }
-  .content p, .content li { color: var(--text-dim); font-size: 13px; }
-  .content ul { padding-left: 18px; }
-  .content li { margin: 6px 0; }
-  .content code {
-    background: var(--panel-2); border: 1px solid var(--line);
-    border-radius: 3px; padding: 0 4px; font-size: 12px; color: var(--text);
+    padding: 32px 20px 56px;
   }
 
-  table { border-collapse: collapse; width: 100%; font-size: 12px; }
-  th, td {
-    text-align: left; padding: 6px 10px;
-    border: 1px solid var(--line); color: var(--text-dim);
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    gap: 24px;
+    align-items: stretch;
   }
-  th { color: var(--text-faint); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
 
-  .site-footer { margin-top: 48px; }
-  .site-footer p { color: var(--text-faint); font-size: 11px; }
-  .site-footer-links { margin-top: 6px; }
-  .site-footer-links span { margin: 0 6px; color: var(--text-faint); }
+  .hero-copy,
+  .hero-panel,
+  .content-card,
+  .section-heading {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(18px);
+  }
+
+  .hero-copy {
+    padding: 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 380px;
+  }
+
+  .eyebrow {
+    color: var(--accent-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  h1 {
+    margin-top: 16px;
+    font-size: clamp(2.8rem, 6vw, 5.1rem);
+    line-height: 0.95;
+    letter-spacing: -0.06em;
+    max-width: 11ch;
+  }
+
+  .lede {
+    margin-top: 18px;
+    max-width: 62ch;
+    color: var(--text-dim);
+    font-size: 1rem;
+  }
+
+  .lede code,
+  .content-card code,
+  table code {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 6px;
+    font-family: var(--mono);
+    font-size: 0.92em;
+    color: var(--text);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .button {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .button:hover {
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+
+  .button-primary {
+    background: var(--text);
+    color: #000;
+  }
+
+  .button-secondary {
+    border: 1px solid var(--line-strong);
+    background: var(--panel-2);
+    color: var(--text);
+  }
+
+  .hero-highlights {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .highlight-card {
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .highlight-card strong {
+    display: block;
+    font-size: 1.45rem;
+    letter-spacing: -0.05em;
+  }
+
+  .highlight-card span {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-dim);
+    font-size: 0.84rem;
+  }
+
+  .hero-panel {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    min-height: 380px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .hero-panel-top,
+  .hero-panel-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-faint);
+    font-size: 0.85rem;
+  }
+
+  .hero-panel-graphic {
+    position: relative;
+    flex: 1;
+    display: grid;
+    place-items: center;
+    margin: 18px 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(0, 110, 254, 0.2), transparent 35%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+  }
+
+  .hero-panel-graphic svg {
+    width: min(100%, 290px);
+    height: auto;
+    color: var(--text);
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.28));
+  }
+
+  .hero-panel-graphic path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hero-panel-graphic path:nth-of-type(2) {
+    stroke: var(--accent-strong);
+  }
+
+  .hero-panel-graphic path:nth-of-type(3) {
+    stroke: var(--ctrl);
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(10px);
+    opacity: 0.7;
+  }
+
+  .orb-one {
+    width: 120px;
+    height: 120px;
+    background: rgba(0, 110, 254, 0.22);
+    top: 22px;
+    right: 26px;
+  }
+
+  .orb-two {
+    width: 96px;
+    height: 96px;
+    background: rgba(255, 174, 0, 0.16);
+    bottom: 28px;
+    left: 26px;
+  }
+
+  .editor-section {
+    margin-top: 28px;
+  }
+
+  .section-heading {
+    padding: 18px 22px;
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    align-items: flex-end;
+    margin-bottom: 16px;
+  }
+
+  .section-heading h2 {
+    margin-top: 8px;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+
+  .section-heading p {
+    max-width: 48ch;
+    color: var(--text-dim);
+  }
+
+  .content-grid {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .content-card {
+    grid-column: span 4;
+    padding: 22px;
+  }
+
+  .content-card-wide {
+    grid-column: span 8;
+  }
+
+  .content-card p,
+  .content-card li,
+  .content-card td {
+    color: var(--text-dim);
+  }
+
+  .note-list {
+    padding-left: 18px;
+    margin-top: 14px;
+  }
+
+  .note-list li + li {
+    margin-top: 10px;
+  }
+
+  .table-wrap {
+    margin-top: 14px;
+    overflow: auto;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 680px;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--text);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .site-footer {
+    margin-top: 30px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-faint);
+    font-size: 0.88rem;
+    flex-wrap: wrap;
+  }
+
+  .site-footer-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .site-footer-links span {
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 980px) {
+    .hero {
+      grid-template-columns: 1fr;
+    }
+
+    .content-card,
+    .content-card-wide {
+      grid-column: span 12;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .page-shell {
+      padding-inline: 16px;
+    }
+
+    .hero-copy,
+    .hero-panel,
+    .content-card,
+    .section-heading {
+      border-radius: 20px;
+    }
+
+    .hero-copy {
+      padding: 24px;
+      min-height: auto;
+    }
+
+    .hero-highlights {
+      grid-template-columns: 1fr;
+    }
+
+    .section-heading {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
 </style>

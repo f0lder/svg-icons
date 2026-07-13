@@ -1,0 +1,595 @@
+---
+import Base from '../layouts/Base.astro';
+import PathStepperReadOnly from '../components/PathStepperReadOnly.astro';
+
+const toc = [
+  { href: '#overview', label: 'Overview' },
+  { href: '#quick-start', label: 'Quick start' },
+  { href: '#readonly-stepper', label: 'Read-only stepper' },
+  { href: '#syntax', label: 'Path syntax' },
+  { href: '#examples', label: 'Examples' },
+  { href: '#copy', label: 'Copy-ready output' },
+  { href: '#accessibility', label: 'Accessibility' },
+];
+
+const syntaxRows = [
+  { cmd: 'M', name: 'Move to', params: 'x y', note: 'Starts a new subpath without drawing.' },
+  { cmd: 'L', name: 'Line to', params: 'x y', note: 'Draws a straight line to a point.' },
+  { cmd: 'C', name: 'Cubic Bézier', params: 'x1 y1 x2 y2 x y', note: 'Uses two control points to shape a curve.' },
+  { cmd: 'Q', name: 'Quadratic Bézier', params: 'x1 y1 x y', note: 'Uses one control point to shape a curve.' },
+  { cmd: 'A', name: 'Arc', params: 'rx ry rot large sweep x y', note: 'Draws an elliptical arc segment.' },
+  { cmd: 'Z', name: 'Close path', params: '—', note: 'Returns to the start of the current subpath.' },
+];
+
+const examples = [
+  {
+    title: 'Rounded square',
+    d: 'M36 20h88c8.8 0 16 7.2 16 16v88c0 8.8-7.2 16-16 16H36c-8.8 0-16-7.2-16-16V36c0-8.8 7.2-16 16-16Z',
+    viewBox: '0 0 140 140',
+    note: 'A basic icon path with a rounded outline. Great for seeing how close-path behaves.'
+  },
+  {
+    title: 'Curved mark',
+    d: 'M22 78c18-28 40-42 66-42 16 0 30 6 40 18-13 7-25 18-36 34-12 18-27 28-45 28-13 0-21-6-25-18z',
+    viewBox: '0 0 140 140',
+    note: 'A soft freeform shape that makes control points and smooth curves easier to inspect.'
+  },
+  {
+    title: 'Stroke path',
+    d: 'M20 104c16-30 30-44 42-44s20 9 24 27 12 27 24 27c11 0 22-7 34-20',
+    viewBox: '0 0 140 140',
+    note: 'A minimal path that shows the difference between a path and its rendered stroke.'
+  },
+];
+---
+<Base
+  title="path.step docs — SVG path reference and examples"
+  description="Documentation for path.step with anchored navigation, path syntax notes, and SVG examples."
+>
+  <main class="docs-page">
+    <header class="docs-hero">
+      <div>
+        <p class="eyebrow">Documentation</p>
+        <h1>SVG path docs with the same visual language as the app.</h1>
+        <p class="lede">
+          This page is organized like a product doc: a sticky sidebar, in-page anchors, live SVG
+          examples, and concise explanations that mirror how the editor behaves.
+        </p>
+      </div>
+
+      <div class="docs-hero-card">
+        <span>What you get</span>
+        <strong>Anchored navigation, syntax tables, and example SVGs</strong>
+        <p>Everything is laid out for quick scanning while still being detailed enough for reference.</p>
+      </div>
+    </header>
+
+    <div class="docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation table of contents">
+        <div class="docs-sidebar-card">
+          <p class="sidebar-title">On this page</p>
+          <nav>
+            <ul>
+              {toc.map((item) => (
+                <li><a href={item.href}>{item.label}</a></li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+
+        <a class="sidebar-link" href="/">Back to editor</a>
+      </aside>
+
+      <div class="docs-content">
+        <section class="docs-section" id="overview">
+          <p class="eyebrow">Overview</p>
+          <h2>Why this tool exists</h2>
+          <p>
+            SVG paths are compact, but they are also easy to misunderstand once commands start
+            stacking up. path.step turns the path into a walkthrough: you can inspect each command,
+            see the active segment, and understand how relative coordinates resolve.
+          </p>
+          <p>
+            The editor and docs now share the same dark product design so the experience feels
+            like a single surface instead of separate pages.
+          </p>
+        </section>
+
+        <section class="docs-section" id="quick-start">
+          <p class="eyebrow">Quick start</p>
+          <h2>Paste a path and step through it</h2>
+          <div class="steps-grid">
+            <div class="step-card">
+              <span>1</span>
+              <strong>Paste a `d` attribute</strong>
+              <p>Start with any icon path or a simple shape from the examples below.</p>
+            </div>
+            <div class="step-card">
+              <span>2</span>
+              <strong>Use the step controls</strong>
+              <p>Move command by command to inspect the live pen position and control handles.</p>
+            </div>
+            <div class="step-card">
+              <span>3</span>
+              <strong>Copy minimal SVG markup</strong>
+              <p>Export a clean SVG with <code>viewBox</code> and <code>currentColor</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="docs-section" id="readonly-stepper">
+          <p class="eyebrow">Read-only stepper</p>
+          <h2>A documentation-friendly version with only preview and steps</h2>
+          <PathStepperReadOnly />
+        </section>
+
+        <section class="docs-section" id="syntax">
+          <p class="eyebrow">Path syntax</p>
+          <h2>Commands and what they do</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Cmd</th><th>Name</th><th>Parameters</th><th>Note</th></tr>
+              </thead>
+              <tbody>
+                {syntaxRows.map((row) => (
+                  <tr>
+                    <td><code>{row.cmd}</code></td>
+                    <td>{row.name}</td>
+                    <td><code>{row.params}</code></td>
+                    <td>{row.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="docs-section" id="examples">
+          <p class="eyebrow">Examples</p>
+          <h2>SVGs that show more than one kind of path</h2>
+          <div class="example-grid">
+            {examples.map((example) => (
+              <article class="example-card">
+                <div class="example-top">
+                  <h3>{example.title}</h3>
+                  <code>{example.viewBox}</code>
+                </div>
+                <div class="example-media">
+                  <button
+                    type="button"
+                    class="copy-code-button"
+                    data-copy-svg
+                    data-copy-title={example.title}
+                    data-copy-d={example.d}
+                    data-copy-viewbox={example.viewBox}
+                  >
+                    Copy code
+                  </button>
+                  <svg viewBox={example.viewBox} role="img" aria-label={example.title}>
+                    <path d={example.d} fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="36" cy="36" r="3.5" class="point point-start" />
+                    <circle cx="104" cy="104" r="3.5" class="point point-end" />
+                  </svg>
+                </div>
+                <p>{example.note}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section class="docs-section docs-section-split" id="copy">
+          <div>
+            <p class="eyebrow">Copy-ready output</p>
+            <h2>What the export button emits</h2>
+            <p>
+              The editor is intentionally opinionated about output. It emits clean SVG markup with
+              no fixed width or height, so the icon can be sized from CSS or inherited from text.
+            </p>
+          </div>
+
+          <pre><code>{`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4Z" />
+</svg>`}</code></pre>
+        </section>
+
+        <section class="docs-section" id="accessibility">
+          <p class="eyebrow">Accessibility</p>
+          <h2>Keep the icon readable and predictable</h2>
+          <ul class="bullet-list">
+            <li>Use <code>currentColor</code> so icons inherit from the surrounding text color.</li>
+            <li>Prefer a consistent <code>viewBox</code> so the icon scales cleanly at every size.</li>
+            <li>Use <code>stroke-linecap</code> and <code>stroke-linejoin</code> that match the style of the set.</li>
+            <li>Keep the path minimal so the exported SVG stays easy to inspect and reuse.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .docs-page {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+  }
+
+  .docs-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 24px;
+  }
+
+  .docs-hero > div,
+  .docs-hero-card,
+  .docs-sidebar-card,
+  .docs-section,
+  .step-card,
+  .example-card {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px);
+  }
+
+  .docs-hero > div {
+    padding: 30px;
+  }
+
+  .docs-hero-card {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .docs-hero-card span,
+  .sidebar-title,
+  .eyebrow {
+    color: var(--accent-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .docs-hero h1 {
+    margin-top: 14px;
+    font-size: clamp(2.4rem, 5vw, 4.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.06em;
+    max-width: 12ch;
+  }
+
+  .docs-hero-card strong {
+    font-size: 1.4rem;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+
+  .docs-hero-card p,
+  .docs-section p,
+  .step-card p,
+  .example-card p,
+  .bullet-list li {
+    color: var(--text-dim);
+  }
+
+  .lede {
+    margin-top: 18px;
+    max-width: 66ch;
+    font-size: 1rem;
+  }
+
+  .docs-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .docs-sidebar {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+  }
+
+  .docs-sidebar-card {
+    padding: 18px;
+  }
+
+  .docs-sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 14px;
+  }
+
+  .docs-sidebar li + li {
+    margin-top: 6px;
+  }
+
+  .docs-sidebar a,
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    color: var(--text);
+    background: transparent;
+  }
+
+  .docs-sidebar a:hover,
+  .sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--line);
+    text-decoration: none;
+  }
+
+  .sidebar-link {
+    margin-top: 14px;
+    justify-content: center;
+    border-color: var(--line);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .docs-content {
+    display: grid;
+    gap: 20px;
+  }
+
+  .docs-section {
+    padding: 24px;
+  }
+
+  .docs-section h2 {
+    margin-top: 8px;
+    font-size: clamp(1.45rem, 2.6vw, 2.2rem);
+    line-height: 1.05;
+    letter-spacing: -0.05em;
+  }
+
+  .docs-section p + p,
+  .docs-section p + .table-wrap,
+  .docs-section p + .steps-grid,
+  .docs-section p + .example-grid,
+  .docs-section p + .bullet-list {
+    margin-top: 14px;
+  }
+
+  .steps-grid,
+  .example-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .step-card,
+  .example-card {
+    padding: 18px;
+  }
+
+  .step-card span {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: rgba(0, 110, 254, 0.16);
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .step-card strong,
+  .example-card h3 {
+    display: block;
+    font-size: 1.05rem;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+
+  .table-wrap {
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--text);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  code,
+  pre {
+    font-family: var(--mono);
+  }
+
+  .docs-section code {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 6px;
+    color: var(--text);
+  }
+
+  .example-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .example-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .example-top code {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .example-media {
+    position: relative;
+  }
+
+  .copy-code-button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    background: rgba(10, 10, 10, 0.78);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+  }
+
+  .copy-code-button:hover {
+    border-color: var(--accent-strong);
+    text-decoration: none;
+  }
+
+  .copy-code-button:focus-visible {
+    outline: 2px solid var(--cur);
+    outline-offset: 2px;
+  }
+
+  .example-card svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    margin: 8px 0 14px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(circle at top left, rgba(0, 110, 254, 0.08), transparent 30%),
+      rgba(255, 255, 255, 0.02);
+    color: var(--text);
+    padding: 14px;
+  }
+
+  .point-start { fill: var(--accent); }
+  .point-end { fill: var(--ctrl); }
+
+  .docs-section-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .bullet-list {
+    margin-top: 14px;
+    padding-left: 18px;
+  }
+
+  .bullet-list li + li {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 1080px) {
+    .docs-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .docs-sidebar {
+      position: static;
+    }
+
+    .steps-grid,
+    .example-grid,
+    .docs-section-split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .docs-page {
+      padding-inline: 16px;
+    }
+
+    .docs-hero {
+      grid-template-columns: 1fr;
+    }
+
+    .docs-hero > div,
+    .docs-hero-card,
+    .docs-sidebar-card,
+    .docs-section,
+    .step-card,
+    .example-card {
+      border-radius: 20px;
+    }
+
+    .docs-hero > div {
+      padding: 22px;
+    }
+
+    .docs-section,
+    .docs-sidebar-card {
+      padding: 18px;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-copy-svg]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const title = button.dataset.copyTitle ?? 'Example';
+      const path = button.dataset.copyD ?? '';
+      const viewBox = button.dataset.copyViewbox ?? '0 0 24 24';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="${path}" />
+</svg>`;
+
+      try {
+        await navigator.clipboard.writeText(svg);
+        const previous = button.textContent;
+        button.textContent = 'Copied';
+        button.setAttribute('aria-label', `${title} copied`);
+        window.setTimeout(() => {
+          button.textContent = previous ?? 'Copy code';
+          button.setAttribute('aria-label', `Copy code for ${title}`);
+        }, 1200);
+      } catch {
+        const previous = button.textContent;
+        button.textContent = 'Copy failed';
+        window.setTimeout(() => {
+          button.textContent = previous ?? 'Copy code';
+        }, 1200);
+      }
+    });
+  });
+</script>

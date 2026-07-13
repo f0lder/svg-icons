@@ -1,0 +1,312 @@
+---
+interface StepItem {
+  label: string;
+  path: string;
+  note: string;
+}
+
+interface Props {
+  title?: string;
+  description?: string;
+  steps?: StepItem[];
+}
+
+const {
+  title = 'Read-only stepper',
+  description = 'A stripped-down version that shows the preview and step sequence without any editing controls.',
+  steps = [
+    { label: '1', path: 'M4 4h16', note: 'Start with the move and first horizontal segment.' },
+    { label: '2', path: 'M4 4h16a2 2 0 0 1 2 2', note: 'Add a rounded corner with an arc command.' },
+    { label: '3', path: 'M4 4h16a2 2 0 0 1 2 2v12', note: 'Continue with a vertical stroke.' },
+    { label: '4', path: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4Z', note: 'Finish the shape and close the path.' },
+  ],
+} = Astro.props;
+
+const previewPath = steps[steps.length - 1]?.path ?? 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4Z';
+---
+<section class="rostep" data-rostep>
+  <div class="rostep-header">
+    <div>
+      <p class="eyebrow">{title}</p>
+      <h3>{description}</h3>
+    </div>
+    <span class="rostep-badge">Preview + steps only</span>
+  </div>
+
+  <div class="rostep-grid">
+    <div class="rostep-preview-card">
+      <div class="rostep-preview-top">
+        <span>Live preview</span>
+        <code>viewBox 0 0 24 24</code>
+      </div>
+      <svg viewBox="0 0 24 24" role="img" aria-label="Read only stepper preview">
+        <path data-el="preview-path" d={previewPath} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M4 4h16" class="stage stage-done" />
+        <path d="M4 4h16a2 2 0 0 1 2 2" class="stage stage-progress" />
+        <circle cx="4" cy="4" r="0.9" class="point point-start" />
+        <circle cx="20" cy="20" r="0.9" class="point point-end" />
+      </svg>
+      <p data-el="preview-note">{description}</p>
+    </div>
+
+    <div class="rostep-steps-card">
+      <div class="rostep-preview-top">
+        <span>Steps</span>
+        <code>{steps.length} items</code>
+      </div>
+      <ol class="rostep-steps" data-el="steps-list">
+        {steps.map((step, index) => (
+          <li class={index === steps.length - 1 ? 'active' : ''}>
+            <button
+              type="button"
+              class="step-button"
+              data-step-index={index}
+              data-step-path={step.path}
+              data-step-note={step.note}
+              aria-pressed={index === steps.length - 1 ? 'true' : 'false'}
+            >
+              <span class="step-index">{step.label}</span>
+              <div>
+              <code>{step.path}</code>
+              <p>{step.note}</p>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rostep {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 22px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px);
+  }
+
+  .rostep-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  .rostep-header h3 {
+    margin-top: 8px;
+    font-size: clamp(1.25rem, 2.4vw, 1.9rem);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    max-width: 20ch;
+  }
+
+  .rostep-badge {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .rostep-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 18px;
+  }
+
+  .rostep-preview-card,
+  .rostep-steps-card {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 16px;
+  }
+
+  .rostep-preview-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+    color: var(--text-faint);
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+
+  .rostep-preview-top code,
+  .rostep-steps code {
+    font-family: var(--mono);
+    color: var(--text-dim);
+  }
+
+  .rostep-preview-card svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(circle at top left, rgba(0, 110, 254, 0.08), transparent 30%),
+      rgba(255, 255, 255, 0.02);
+    padding: 16px;
+    color: var(--text);
+  }
+
+  .stage {
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .stage-done {
+    stroke: var(--done);
+    opacity: 0.75;
+  }
+
+  .stage-progress {
+    stroke: var(--cur);
+  }
+
+  .point-start { fill: var(--accent); }
+  .point-end { fill: var(--ctrl); }
+
+  .rostep-preview-card p {
+    margin-top: 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  .rostep-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .rostep-steps li {
+    margin: 0;
+  }
+
+  .step-button {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.015);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    line-height: inherit;
+  }
+
+  .step-button:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .step-button:focus-visible {
+    outline: 2px solid var(--cur);
+    outline-offset: 2px;
+  }
+
+  .rostep-steps li.active .step-button {
+    background: rgba(0, 110, 254, 0.12);
+    border-color: rgba(0, 110, 254, 0.28);
+  }
+
+  .step-index {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .rostep-steps code {
+    display: inline-block;
+    margin-bottom: 6px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .rostep-steps p {
+    color: var(--text-dim);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .step-button,
+    .rostep-preview-card path[data-el="preview-path"] {
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .rostep-header,
+    .rostep-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .rostep-header {
+      display: grid;
+    }
+
+    .rostep-badge {
+      justify-self: start;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rostep]').forEach((root) => {
+    const previewPath = root.querySelector<SVGPathElement>('[data-el="preview-path"]');
+    const previewNote = root.querySelector<HTMLElement>('[data-el="preview-note"]');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-step-index]'));
+    const update = (index: number) => {
+      buttons.forEach((button, buttonIndex) => {
+        const active = buttonIndex === index;
+        button.closest('li')?.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      const activeButton = buttons[index];
+      if (!activeButton || !previewPath || !previewNote) return;
+
+      previewPath.setAttribute('d', activeButton.dataset.stepPath ?? '');
+      previewNote.textContent = activeButton.dataset.stepNote ?? '';
+    };
+
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => update(index));
+    });
+
+    const initialIndex = Math.max(0, buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true'));
+    update(initialIndex >= 0 ? initialIndex : buttons.length - 1);
+  });
+</script>
